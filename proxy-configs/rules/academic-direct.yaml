@@ -1,0 +1,8 @@
+payload:
+  - DOMAIN-SUFFIX,aliyuncs.com
+  - DOMAIN,cn.bing.com
+  - DOMAIN-SUFFIX,researchgate.net
+  - DOMAIN-SUFFIX,sciencedirect.com
+  - DOMAIN-SUFFIX,wiley.com
+  - DOMAIN-SUFFIX,zenodo.org
+  - DOMAIN-SUFFIX,ecmwf.int

@@ -1,0 +1,29 @@
+name: 学术与 OneDrive 直连
+desc: |-
+  学术网站、常用直连域名，以及 OneDrive 同步域名。
+  进程名规则只在桌面端的 FlClash 脚本里。
+category: 直连
+version: "1.0.0"
+date: "2026-12-15"
+
+rule-providers:
+  academic-direct:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: DIRECT
+    url: "__BASE_URL__/rules/academic-direct.yaml"
+    path: ./ruleset/academic-direct.yaml
+  onedrive-domain:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    proxy: DIRECT
+    url: "__BASE_URL__/rules/onedrive-domain.yaml"
+    path: ./ruleset/onedrive-domain.yaml
+
+rules:
+  - RULE-SET,academic-direct,DIRECT
+  - RULE-SET,onedrive-domain,DIRECT

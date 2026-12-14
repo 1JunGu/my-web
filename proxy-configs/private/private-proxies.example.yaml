@@ -1,0 +1,26 @@
+# 复制为 private-proxies.yaml，放到每台电脑的 Mihomo 家目录。
+# FlClash 脚本用 proxy-provider 读取 ./private-proxies.yaml。
+# 用现有 WebDAV 在 macOS 和 Windows 之间同步这个文件。不要提交到 Git。
+proxies:
+  - name: "复旦大学"
+    type: http
+    server: libproxy.fudan.edu.cn
+    port: 8080
+    username: "YOUR_FUDAN_USERNAME"
+    password: "YOUR_FUDAN_PASSWORD"
+    skip-cert-verify: true
+
+  - name: "Osaka-VLESS-REALITY"
+    type: vless
+    server: YOUR_VPS_HOST
+    port: 443
+    uuid: "YOUR_UUID"
+    network: tcp
+    flow: xtls-rprx-vision
+    tls: true
+    servername: YOUR_REALITY_SERVERNAME
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "YOUR_REALITY_PUBLIC_KEY"
+      short-id: "YOUR_REALITY_SHORT_ID"
+      support-x25519mlkem768: true

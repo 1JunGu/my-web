@@ -1,0 +1,19 @@
+name: Tailscale
+desc: |-
+  在 Stash 里加入 Tailscale 节点，不写 auth-key。
+  安装并启用后，打开这个节点的 Tailscale 页面，用浏览器登录。
+  桌面端继续用 Tailscale 官方客户端，不要启用这份覆写。
+category: 网络
+version: "1.0.0"
+date: "2026-12-15"
+
+proxies:
+  - name: Tailscale
+    type: tailscale
+
+proxy-groups:
+  - name: Tailscale
+    type: select
+    proxies:
+      - Tailscale
+      - DIRECT

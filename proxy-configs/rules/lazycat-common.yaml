@@ -1,0 +1,10 @@
+# 三端可以共用、并且策略都是 DIRECT 的懒猫条目。
+# heiyu.space 与 fc03:1136:3800::/40 在桌面端进「懒猫微服策略」，在 iOS 进 Lzc，
+# 所以不放进这个单一策略的规则集。
+payload:
+  - DOMAIN-SUFFIX,lazycat.cloud
+  - DOMAIN-SUFFIX,lazycatmicroserver.com
+  - DOMAIN,appstore.api.lazycat.cloud
+  - DOMAIN,dl.lazycat.cloud
+  - IP-CIDR,6.6.6.6/32
+  - IP-CIDR6,2000::6666/128
