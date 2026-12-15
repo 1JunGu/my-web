@@ -1,0 +1,4 @@
+node_modules/
+private-proxies.yaml
+proxy-configs/private/private-proxies.yaml
+proxy-configs/stash/private-nodes.stoverride

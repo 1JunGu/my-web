@@ -1,0 +1,9 @@
+{
+  "name": "my-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node proxy-configs/build.mjs",
+    "test": "node proxy-configs/build.mjs && node proxy-configs/test.mjs"
+  }
+}
