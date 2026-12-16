@@ -1,4 +1,6 @@
-node_modules/
+.DS_Store
 private-proxies.yaml
-proxy-configs/private/private-proxies.yaml
-proxy-configs/stash/private-nodes.stoverride
+private/private-proxies.yaml
+stash/private-nodes.stoverride
+*.local.yaml
+*.local.stoverride

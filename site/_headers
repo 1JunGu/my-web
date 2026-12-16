@@ -1,8 +1,0 @@
-/flclash.js
-  Content-Type: text/javascript; charset=utf-8
-
-/rules/*
-  Content-Type: text/yaml; charset=utf-8
-
-/stash/*
-  Content-Type: text/yaml; charset=utf-8
