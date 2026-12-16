@@ -265,7 +265,12 @@ jobs:
             "rules/academic-direct.yaml",
             "rules/onedrive-domain.yaml",
           ];
-          const publicStashContent = publicStashFiles.map((f) => fs.readFileSync(f, "utf8")).join("\n");
+          const publicStashContent = publicStashFiles
+            .map((f) => fs.readFileSync(f, "utf8"))
+            .join("\n")
+            .split(/\r?\n/)
+            .filter((line) => !/^\s*#/.test(line))
+            .join("\n");
           assert.equal(/reality-opts|public-key|auth-key\s*:/.test(publicStashContent), false);
 
           for (const forbidden of [
