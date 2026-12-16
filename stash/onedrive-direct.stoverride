@@ -5,6 +5,7 @@ desc: |-
 category: 直连
 version: "2.0.0"
 date: "2026-12-16"
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/microsoft-onedrive.png
 
 rule-providers:
   onedrive-domain:

@@ -53,6 +53,7 @@ jobs:
             data = parsed[path]
             raise "#{path}: missing name" unless data["name"].is_a?(String) && !data["name"].empty?
             raise "#{path}: missing desc" unless data["desc"].is_a?(String) && !data["desc"].empty?
+            raise "#{path}: missing https icon" unless data["icon"].is_a?(String) && data["icon"].start_with?("https://")
             (data["rule-providers"] || {}).each do |rp_name, rp|
               url = rp["url"].to_s
               raise "#{path}: unexpected rule-provider url #{url.inspect}" unless url.start_with?(raw_prefix)

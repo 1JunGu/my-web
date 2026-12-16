@@ -6,6 +6,7 @@ desc: |-
 category: 私有
 version: "2.0.0"
 date: "2026-12-16"
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/oracle-cloud.png
 
 proxies:
   - name: Osaka-VLESS-REALITY
@@ -26,6 +27,7 @@ proxies:
 proxy-groups:
   - name: 🛰️ 自建
     type: select
+    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/oracle-cloud.png
     proxies:
       - Osaka-VLESS-REALITY
       - DIRECT

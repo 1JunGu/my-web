@@ -6,6 +6,7 @@ desc: |-
 category: 学校
 version: "2.0.0"
 date: "2026-12-16"
+icon: https://cdn.jsdelivr.net/gh/JZCreative/Fudan-University-PPT-skill/assets/fudan-seal-official-blue.png
 arguments-version: 1
 arguments:
   username:
@@ -33,6 +34,7 @@ proxies:
 proxy-groups:
   - name: 🏫 学校
     type: select
+    icon: https://cdn.jsdelivr.net/gh/JZCreative/Fudan-University-PPT-skill/assets/fudan-seal-official-blue.png
     proxies:
       - 复旦大学
       - DIRECT
