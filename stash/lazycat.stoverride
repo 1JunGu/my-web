@@ -1,12 +1,20 @@
 name: 懒猫微服
 desc: |-
   Stash 与懒猫微服 iOS 客户端代理模式共存。
-  heiyu.space 与 fc03:1136:3800::/40 走 Lzc 策略组（默认 Lzc-Node 127.0.0.1:31086，也可切 DIRECT）。
+  heiyu.space 与 fc03:1136:3800::/40 走 Lzc 策略组（默认 Lzc-Node 127.0.0.1:31086）。
   安装后请到「设置 → 网络设置 → 跳过路由」确认保留 6.6.6.6/32 和 2000::6666/128，
   并移除 fc00::/7，否则懒猫虚拟网段无法进入隧道。
-category: 懒猫微服
+category: 内网组网
 version: "2.0.0"
 date: "2026-12-16"
+icon: https://developer.lazycat.cloud/manage/assets/logo-BVvfUYI1.png
+
+proxy-groups:
+  - name: Lzc
+    type: select
+    icon: https://developer.lazycat.cloud/manage/assets/logo-BVvfUYI1.png
+    proxies:
+      - Lzc-Node
 
 proxies:
   - name: Lzc-Node
@@ -14,19 +22,7 @@ proxies:
     server: 127.0.0.1
     port: 31086
 
-proxy-groups:
-  - name: Lzc
-    type: select
-    proxies:
-      - Lzc-Node
-      - DIRECT
-
 rules:
-  - PROCESS-NAME,cloud.lazycat.client,DIRECT
-  - PROCESS-NAME,懒猫微服,DIRECT
-  - PROCESS-NAME,lzc-core,DIRECT
-  - DOMAIN,appstore.api.lazycat.cloud,DIRECT
-  - DOMAIN,dl.lazycat.cloud,DIRECT
   - DOMAIN-SUFFIX,lazycat.cloud,DIRECT
   - DOMAIN-SUFFIX,lazycatmicroserver.com,DIRECT
   - DOMAIN-SUFFIX,heiyu.space,Lzc
@@ -35,20 +31,7 @@ rules:
   - IP-CIDR6,2000::6666/128,DIRECT,no-resolve
 
 dns:
-  enable: true
-  ipv6: true
   fake-ip-filter:
     - "+.heiyu.space"
     - "+.lazycat.cloud"
     - "+.lazycatmicroserver.com"
-
-sniffer:
-  skip-domain:
-    - "+.heiyu.space"
-    - "+.lazycat.cloud"
-    - "+.lazycatmicroserver.com"
-
-tun:
-  route-exclude-address:
-    - 6.6.6.6/32
-    - 2000::6666/128
