@@ -3,17 +3,16 @@ desc: |-
   在 Stash 中启用内置 Tailscale 节点，解决 iOS 单 VPN 冲突。
   不填写 auth-key；安装并启用后，在代理列表中打开该节点的 Tailscale 页面完成浏览器登录。
   登录成功后 Stash 默认自动路由 Tailnet Peer 地址与 MagicDNS，无需手写分流规则。
-category: 网络
+category: 内网组网
 version: "2.0.0"
 date: "2026-12-16"
-
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tailscale.png
 proxies:
-  - name: Tailscale
+  - name: "Tailscale"
     type: tailscale
-
-proxy-groups:
-  - name: Tailscale
-    type: select
-    proxies:
-      - Tailscale
-      - DIRECT
+    # 可选：省略 auth-key 时，可在 Stash 界面直接通过网页登录认证
+    # auth-key: tskey-auth-xxxxxxxxxxxxxxxx
+    hostname: iphone-stash # 可选：在 Tailnet 中显示的设备名
+    # control-url: https://controlplane.tailscale.com  # 可选：自建 Headscale 时填你的控制面地址
+    # exit-node: exit-gateway.example.ts.net      # 可选：出口节点，也可后续在 UI 里随时切换
+    auto-route-disabled: false # 默认 false，自动接管 Tailnet 流量
