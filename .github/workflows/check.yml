@@ -67,9 +67,12 @@ jobs:
           raise "fudan username arg mismatch" unless fudan["proxies"][0]["username"] == "${args.username}"
           raise "fudan password arg mismatch" unless fudan["proxies"][0]["password"] == "${args.password}"
           ns = fudan["dns"]["nameserver-policy"]
+          ns_keys = ns.keys
           raise "fudan +.fudan.edu.cn DNS mismatch" unless ns["+.fudan.edu.cn"] == "system"
           raise "fudan cfff DNS mismatch" unless ns["cfff.fudan.edu.cn"] == "61.129.42.6"
           raise "fudan +.cfff DNS mismatch" unless ns["+.cfff.fudan.edu.cn"] == "61.129.42.6"
+          raise "fudan cfff must precede +.fudan.edu.cn" unless ns_keys.index("cfff.fudan.edu.cn") < ns_keys.index("+.fudan.edu.cn")
+          raise "fudan +.cfff must precede +.fudan.edu.cn" unless ns_keys.index("+.cfff.fudan.edu.cn") < ns_keys.index("+.fudan.edu.cn")
 
           ts = parsed["stash/tailscale.stoverride"]
           raise "tailscale type mismatch" unless ts["proxies"][0]["type"] == "tailscale"
@@ -103,7 +106,10 @@ jobs:
           function sampleInput() {
             return {
               dns: {
-                "nameserver-policy": { "+.example.com": ["1.1.1.1"] },
+                "nameserver-policy": {
+                  "geosite:cn": ["223.5.5.5"],
+                  "+.example.com": ["1.1.1.1"],
+                },
               },
               tun: { "route-exclude-address": ["1.1.1.1/32"] },
               rules: ["MATCH,节点选择"],
@@ -125,13 +131,31 @@ jobs:
           assert.equal(cfg.dns.ipv6, true);
           assert.equal(cfg.dns["direct-nameserver-follow-policy"], true);
           assert.equal(cfg.dns["fake-ip-filter-mode"], "blacklist");
+          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["geosite:cn"]), ["223.5.5.5"]);
           assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.example.com"]), ["1.1.1.1"]);
           assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.fudan.edu.cn"]), ["system"]);
-          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["cfff.fudan.edu.cn"]), ["61.129.42.6"]);
-          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.cfff.fudan.edu.cn"]), ["61.129.42.6"]);
+          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["cfff.fudan.edu.cn"]), [
+            "udp://61.129.42.6:53#DIRECT",
+          ]);
+          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.cfff.fudan.edu.cn"]), [
+            "udp://61.129.42.6:53#DIRECT",
+          ]);
           assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.heiyu.space"]), [
             "udp://[fc03:1136:3800::1]:53",
           ]);
+          const policyKeys = Object.keys(cfg.dns["nameserver-policy"]);
+          assert.ok(
+            policyKeys.indexOf("cfff.fudan.edu.cn") < policyKeys.indexOf("+.fudan.edu.cn"),
+            "cfff.fudan.edu.cn must precede +.fudan.edu.cn"
+          );
+          assert.ok(
+            policyKeys.indexOf("+.cfff.fudan.edu.cn") < policyKeys.indexOf("+.fudan.edu.cn"),
+            "+.cfff.fudan.edu.cn must precede +.fudan.edu.cn"
+          );
+          assert.ok(
+            policyKeys.indexOf("+.fudan.edu.cn") < policyKeys.indexOf("geosite:cn"),
+            "custom nameserver-policy entries must precede existing subscription entries"
+          );
           assert.ok(cfg.dns["fake-ip-filter"].includes("+.heiyu.space"));
           assert.ok(cfg.dns["fake-ip-filter"].includes("+.ts.net"));
           assert.ok(cfg.dns["fake-ip-filter"].includes("cfff.fudan.edu.cn"));

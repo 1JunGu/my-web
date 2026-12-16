@@ -53,6 +53,17 @@
    - **校园网精准 DNS**：学校主域名跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通校内站点）；仅纯校内计算平台域名单独指定校内 DNS + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
    - **OneDrive & 学术直连**：匹配 Windows 与 macOS 的 OneDrive 进程名并引用共用规则集（学术/OneDrive 域名在仓库修改后，本地脚本无需重填占位符也会自动拉取最新规则集）。
 
+> [!WARNING]
+> **内网/私有 DNS 分流与 FlClash 客户端设置提醒**
+>
+> 对于公网 DNS 无记录、仅内网 DNS 可解析到私网 IP（如 `10.0.0.0/8`）的域名，脚本通过以下机制同时保障**系统代理**与 **TUN 模式**连通：
+> - **`nameserver-policy` 置顶与 `#DIRECT`**：Mihomo 对 `nameserver-policy` 按自上而下先命中优先（`OrderedMap`）执行，脚本会将精准内网域名置顶于宽泛父域与订阅原有策略（如 `geosite:cn`）之前，并为内网 DNS 追加 `#DIRECT`，避免开启 `respect-rules` 时查询误走代理。
+> - **`fake-ip-filter` + TUN 路由排除**：TUN 模式下命中 `fake-ip-filter` 的域名会跳过 `198.18.0.0/16` Fake-IP，直接向内网 DNS 解析出真实私网 IP，并借助 `tun.route-exclude-address` 走物理网卡直连。
+>
+> **客户端侧务必核对两项设置**，否则即使分流规则已命中 `DIRECT`，仍可能报 `dns resolve failed: couldn't find ip`：
+> 1. **关闭 FlClash 的 DNS 覆写**：客户端界面中的 DNS 覆写会在 JS 脚本之后生效（旧版请关闭「覆写 DNS」总开关；v0.9.0+ 请取消勾选 `nameserver-policy`、`direct-nameserver*`、`fake-ip-filter` 等字段覆写），以免顶掉脚本生成的 DNS 策略。
+> 2. **关闭浏览器自定义安全 DNS（DoH）**：若浏览器指定了外部公网 DoH，在 TUN 模式下会绕过系统/内核 DNS 导致纯内网域名无法解析；建议关闭或设为「使用当前服务提供商」。
+
 ---
 
 ## iOS 端配置（Stash）

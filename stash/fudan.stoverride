@@ -48,6 +48,6 @@ dns:
     - "cfff.fudan.edu.cn"
     - "+.cfff.fudan.edu.cn"
   nameserver-policy:
-    "+.fudan.edu.cn": system
     "cfff.fudan.edu.cn": 61.129.42.6
     "+.cfff.fudan.edu.cn": 61.129.42.6
+    "+.fudan.edu.cn": system

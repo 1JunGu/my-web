@@ -61,8 +61,8 @@ function main(config) {
     selfHostedGroupName: "🛰️ 自建",
 
     // 复旦校园网 DNS：全域名跟随当前物理网卡 system DNS（避免校外打不开普通复旦网站），
-    // 仅对明确需要校内解析的域名指定校内 DNS
-    fudanCampusDns: ["61.129.42.6"],
+    // 仅对明确需要校内解析的域名指定校内 DNS（带 #DIRECT 防止订阅开启 respect-rules 时误走代理）
+    fudanCampusDns: ["udp://61.129.42.6:53#DIRECT"],
     fudanInternalDomains: ["cfff.fudan.edu.cn"],
 
     // HPC SSH 防断连（写入 tun.route-exclude-address，内核重启不断开 SSH）
@@ -254,14 +254,39 @@ function main(config) {
   dns.ipv6 = true;
   dns["direct-nameserver-follow-policy"] = true;
 
-  var policy = ensureObject(dns, "nameserver-policy");
-  policy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
-  policy["+.fudan.edu.cn"] = ["system"];
+  var existingPolicy = ensureObject(dns, "nameserver-policy");
+  var nextPolicy = {};
 
   var realIpBlacklist = [];
   var realIpRules = [];
   var snifferSkipDomains = [];
   var i;
+
+  // 复旦纯校内域名（如 cfff.fudan.edu.cn）：必须置顶于 +.fudan.edu.cn 与订阅原有 geosite:cn 之前，
+  // 单独走校内 DNS + real-ip，不波及其他 fudan.edu.cn
+  for (i = 0; i < CONFIG.fudanInternalDomains.length; i++) {
+    var internalDomain = CONFIG.fudanInternalDomains[i];
+    nextPolicy[internalDomain] = CONFIG.fudanCampusDns.slice();
+    nextPolicy["+." + internalDomain] = CONFIG.fudanCampusDns.slice();
+    realIpBlacklist.push(internalDomain);
+    realIpBlacklist.push("+." + internalDomain);
+    realIpRules.push("DOMAIN-SUFFIX," + internalDomain + ",real-ip");
+    snifferSkipDomains.push(internalDomain);
+    snifferSkipDomains.push("+." + internalDomain);
+  }
+
+  nextPolicy["+.fudan.edu.cn"] = ["system"];
+  nextPolicy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
+
+  // 保留订阅原有 nameserver-policy，但排在自定义精准策略之后，避免被 geosite:cn 等宽泛规则截胡
+  var existingPolicyKeys = Object.keys(existingPolicy);
+  for (i = 0; i < existingPolicyKeys.length; i++) {
+    var policyKey = existingPolicyKeys[i];
+    if (!Object.prototype.hasOwnProperty.call(nextPolicy, policyKey)) {
+      nextPolicy[policyKey] = existingPolicy[policyKey];
+    }
+  }
+  dns["nameserver-policy"] = nextPolicy;
 
   // 懒猫域名：绕过 fake-ip 与 sniffer
   for (i = 0; i < CONFIG.lazycatDomains.length; i++) {
@@ -275,18 +300,6 @@ function main(config) {
   realIpBlacklist.push("+.ts.net");
   realIpRules.push("DOMAIN-SUFFIX,ts.net,real-ip");
   snifferSkipDomains.push("+.ts.net");
-
-  // 复旦纯校内域名（如 cfff.fudan.edu.cn）：单独走校内 DNS + real-ip，不波及其他 fudan.edu.cn
-  for (i = 0; i < CONFIG.fudanInternalDomains.length; i++) {
-    var internalDomain = CONFIG.fudanInternalDomains[i];
-    policy[internalDomain] = CONFIG.fudanCampusDns.slice();
-    policy["+." + internalDomain] = CONFIG.fudanCampusDns.slice();
-    realIpBlacklist.push(internalDomain);
-    realIpBlacklist.push("+." + internalDomain);
-    realIpRules.push("DOMAIN-SUFFIX," + internalDomain + ",real-ip");
-    snifferSkipDomains.push(internalDomain);
-    snifferSkipDomains.push("+." + internalDomain);
-  }
 
   // HPC SSH 域名：绕过 fake-ip 与 sniffer
   for (i = 0; i < CONFIG.hpcSshHosts.length; i++) {
