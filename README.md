@@ -19,7 +19,7 @@
     ├── academic-direct.stoverride         # iOS：学术直连（校外可单独关闭）
     ├── onedrive-direct.stoverride         # iOS：OneDrive 直连
     ├── lazycat.stoverride                 # iOS：懒猫微服共存（127.0.0.1:31086）
-    ├── fudan.stoverride                   # iOS：复旦代理 + 校内外精准 DNS
+    ├── fudan.stoverride                   # iOS：校园网代理 + 校内外精准 DNS
     ├── tailscale.stoverride               # iOS：Tailscale 原生节点（解决单 VPN 冲突）
     └── private-nodes.example.stoverride   # iOS：Oracle 自建节点本地覆写模板（勿订阅）
 ```
@@ -32,7 +32,7 @@
 | Stash (iOS) | 学术期刊直连 | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/academic-direct.stoverride` |
 | Stash (iOS) | OneDrive 直连 | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/onedrive-direct.stoverride` |
 | Stash (iOS) | 懒猫微服共存 | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/lazycat.stoverride` |
-| Stash (iOS) | 复旦大学（代理 + DNS） | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/fudan.stoverride` |
+| Stash (iOS) | 校园网（代理 + DNS） | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/fudan.stoverride` |
 | Stash (iOS) | Tailscale 原生节点 | `https://raw.githubusercontent.com/1JunGu/my-web/main/stash/tailscale.stoverride` |
 
 ---
@@ -40,17 +40,17 @@
 ## 桌面端配置（FlClash：macOS & Windows）
 
 1. **复制到 FlClash 本地脚本**：打开 [`flclash.js`](flclash.js)（或从上面的直链获取），在 FlClash 中新建脚本并粘贴内容。
-2. **替换顶部占位符**：把脚本顶部 `PRIVATE_NODES` 里的 `YOUR_...` 替换成真实的复旦代理账号密码与 Oracle Always Free（Osaka VLESS-REALITY）参数。
-   - 若暂时只填其中一项（例如只填 Oracle 节点、暂不填复旦账号），另一项保留 `YOUR_...` 占位符即可，脚本会自动跳过未配置节点并让对应策略组安全回退到 `DIRECT`。
+2. **替换顶部占位符**：把脚本顶部 `PRIVATE_NODES` 里的 `YOUR_...` 替换成真实的学校代理账号密码与 Oracle Always Free（Osaka VLESS-REALITY）参数。
+   - 若暂时只填其中一项（例如只填 Oracle 节点、暂不填学校账号），另一项保留 `YOUR_...` 占位符即可，脚本会自动跳过未配置节点并让对应策略组安全回退到 `DIRECT`。
 3. **绑定主订阅并同步**：将脚本绑定到主订阅（如 GLaDOS），然后在 FlClash 设置中开启自带的 **WebDAV 同步**，即可在 macOS 与 Windows 之间自动同步这份已填好凭据的脚本。
 4. **策略组说明**：
-   - `🏫 学校`：包含 `复旦大学`（若已填写）与 `DIRECT`，用于 `caixin.com` 等需校内出口的域名，绝不泄露进普通策略组。
+   - `🏫 学校`：包含学校代理节点（若已填写）与 `DIRECT`，用于 `caixin.com` 等需校内出口的域名，绝不泄露进普通策略组。
    - `🛰️ 自建`：包含 `PRIVATE_NODES.selfHosted` 中已填写的自建节点（支持追加多个）与 `DIRECT`，并自动将 `🛰️ 自建` 注入机场订阅里的普通 `select` 策略组（跳过带 `filter` / `include-all` 的自动过滤组与纯直连/拦截组），方便在任意应用场景下切到固定自建 IP。
 5. **已内置的桌面端网络优化**：
    - **懒猫微服纯直连打洞**：将局域网网段、`6.6.6.6/32`、`2000::6666/128`、`fc03:1136:3800::/40` 排除出 TUN 与 Sniffer，`+.heiyu.space` 走懒猫 DNS `udp://[fc03:1136:3800::1]:53`，直连打洞无需走本地代理端口或 Cloudflare Tunnel。
    - **桌面 Tailscale 共存**：自动将 `100.64.0.0/10`、`fd7a:115c:a1e0::/48`、`+.ts.net` 排除出 TUN / fake-ip，与官方 Tailscale 客户端互不干扰。
    - **HPC SSH 防断连**：`eshell111.hpccube.com:65082` 及配置区内的 HPC IP 均写入 `tun.route-exclude-address`，重启 FlClash 内核不断开 SSH。
-   - **复旦精准 DNS**：`+.fudan.edu.cn` 跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通复旦站点）；仅 `cfff.fudan.edu.cn` 指定校内 DNS `61.129.42.6` + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
+   - **校园网精准 DNS**：学校主域名跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通校内站点）；仅纯校内计算平台域名单独指定校内 DNS + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
    - **OneDrive & 学术直连**：匹配 Windows 与 macOS 的 OneDrive 进程名并引用共用规则集（学术/OneDrive 域名在仓库修改后，本地脚本无需重填占位符也会自动拉取最新规则集）。
 
 ---
@@ -61,16 +61,17 @@
 
 1. **学术期刊直连** & **OneDrive 直连**：添加即用；离开校园网时可单独关闭「学术期刊直连」，不影响 OneDrive 省流量。
 2. **懒猫微服**：
-   - 配合懒猫 iOS 客户端代理模式使用（`Lzc` 策略组默认走 `127.0.0.1:31086`，也可切 `DIRECT`）。
+   - 配合懒猫 iOS 客户端代理模式使用（`Lzc` 策略组指向 `127.0.0.1:31086`）。
    - 安装后务必前往 Stash **「设置 → 网络设置 → 跳过路由」**，确认保留 `6.6.6.6/32` 和 `2000::6666/128`，并**移除 `fc00::/7`**。
-3. **复旦大学**：
+3. **校园网（代理 + DNS）**：
    - 添加覆写时会弹窗要求填写 `username` 和 `password`，参数仅保存在本机，后续远程更新覆写不会被清空。
-   - 同样采用 `+.fudan.edu.cn -> system`、仅 `cfff.fudan.edu.cn -> 61.129.42.6` 的校内外防断连 DNS 策略。
+   - 同样采用学校主域名走 `system`、仅纯校内计算平台域名走校内 DNS 的校内外防断连 DNS 策略。
 4. **Tailscale**：
    - 启用后在 Stash 代理列表中打开 `Tailscale` 节点的 Tailscale 页面，通过浏览器完成交互登录（不写 `auth-key`）。
    - 登录成功后 Stash 默认自动接管 Tailnet Peer 地址与 MagicDNS，无需手写分流规则。
-5. **Oracle Always Free 自建节点**：
+5. **Oracle Always Free 自建节点（及设计取舍）**：
    - 在 Stash 中新建一份**本地覆写**，复制 [`stash/private-nodes.example.stoverride`](stash/private-nodes.example.stoverride) 的内容并填写真实节点信息（切勿订阅示例文件本身）。
+   - **为什么 iOS 端不把自建节点强行注入机场原有策略组**：Stash 的 `.stoverride` 不支持定向修改已有 `proxy-groups` 数组里的静态 `proxies` 列表（如机场写死的 `Default Proxy` / `OpenAI` / `Streaming`）。虽然技术上可以通过 `proxy-providers` 拆解订阅并自建主配置，但**没有必要为了引入自建节点而破坏原有的托管订阅地址**（会显著增加后续维护成本，违背奥卡姆剃刀原则）。因此 iOS 端保持原订阅完整不动，仅维护独立的 `🛰️ 自建` 策略组；若个别服务需要固定自建 IP，在本机覆写里按需补充几条置顶 `GEOSITE`/域名规则指向 `🛰️ 自建`，或临时切换 Stash 全局模式即可。
 
 ---
 
