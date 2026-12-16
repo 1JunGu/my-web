@@ -1,6 +1,6 @@
 .DS_Store
-private-proxies.yaml
-private/private-proxies.yaml
+flclash.local.js
 stash/private-nodes.stoverride
+*.local.js
 *.local.yaml
 *.local.stoverride

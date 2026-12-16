@@ -1,30 +1,64 @@
 // FlClash (macOS / Windows) 统一覆写脚本 — 零构建、所见即所得
 // 仓库地址：https://github.com/1JunGu/my-web
-// 订阅链接：https://raw.githubusercontent.com/1JunGu/my-web/main/flclash.js
+// 模板地址：https://raw.githubusercontent.com/1JunGu/my-web/main/flclash.js
 //
-// 敏感节点（复旦代理账号密码、Oracle Always Free 自建节点）不写在此文件中，
-// 由每台电脑 Mihomo 家目录下的 ./private-proxies.yaml（WebDAV 同步）通过 proxy-provider 注入。
+// 使用方式：
+// 1. 将本脚本复制到 FlClash 本地新建脚本，替换下方 PRIVATE_NODES 中的 YOUR_... 占位符。
+// 2. 开启 FlClash 自带的 WebDAV 同步，即可自动在 macOS / Windows 之间同步这份已填入凭据的脚本。
+// 3. 切勿把填好真实密码/密钥的脚本提交回公开 Git 仓库。
 
 function main(config) {
   config = config || {};
 
   // =========================================================================
-  // 1. 可编辑配置区（日常增删规则/IP 只需要改这里）
+  // 1. 私有节点配置区（复制到 FlClash 本地后替换 YOUR_... 占位符）
+  //    未替换占位符（仍含 YOUR_）的节点会被自动跳过，不会导致内核报错。
+  // =========================================================================
+  var PRIVATE_NODES = {
+    // 复旦图书馆代理（加入「🏫 学校」策略组，不会泄露到普通策略组）
+    fudan: {
+      name: "复旦大学",
+      type: "http",
+      server: "libproxy.fudan.edu.cn",
+      port: 8080,
+      username: "YOUR_FUDAN_USERNAME",
+      password: "YOUR_FUDAN_PASSWORD",
+      "skip-cert-verify": true,
+    },
+
+    // Oracle Always Free 等自建节点列表（加入「🛰️ 自建」策略组，支持追加多个节点）
+    selfHosted: [
+      {
+        name: "Osaka-VLESS-REALITY",
+        type: "vless",
+        server: "YOUR_VPS_HOST",
+        port: 443,
+        uuid: "YOUR_UUID",
+        network: "tcp",
+        flow: "xtls-rprx-vision",
+        tls: true,
+        servername: "YOUR_REALITY_SERVERNAME",
+        "client-fingerprint": "chrome",
+        "reality-opts": {
+          "public-key": "YOUR_REALITY_PUBLIC_KEY",
+          "short-id": "YOUR_REALITY_SHORT_ID",
+          "support-x25519mlkem768": true,
+        },
+      },
+    ],
+  };
+
+  // =========================================================================
+  // 2. 通用配置区（日常增删规则/IP 只需要改这里）
   // =========================================================================
   var CONFIG = {
     // 共用规则集直链前缀
     rulesBaseUrl: "https://raw.githubusercontent.com/1JunGu/my-web/main/rules",
 
-    // 本地私有节点文件路径（相对于 Mihomo 家目录；若家目录对不上可改为绝对路径）
-    privateProxiesPath: "./private-proxies.yaml",
-
-    // 策略组名称与正则匹配
+    // 策略组名称与校内出口域名
     schoolGroupName: "🏫 学校",
-    schoolProxyFilter: "^复旦大学$",
     schoolDomains: ["caixin.com"],
-
     selfHostedGroupName: "🛰️ 自建",
-    selfHostedProxyFilter: "(?i)osaka|reality|oracle",
 
     // 复旦校园网 DNS：全域名跟随当前物理网卡 system DNS（避免校外打不开普通复旦网站），
     // 仅对明确需要校内解析的域名指定校内 DNS
@@ -79,7 +113,7 @@ function main(config) {
   };
 
   // =========================================================================
-  // 2. 工具函数（幂等合并，重复执行不会产生脏数据）
+  // 3. 工具函数（幂等合并，重复执行不会产生脏数据）
   // =========================================================================
   function prependUnique(oldList, newList) {
     var base = Array.isArray(oldList) ? oldList : [];
@@ -118,6 +152,44 @@ function main(config) {
       parent[key] = val;
     }
     return val;
+  }
+
+  function hasPlaceholder(val) {
+    if (typeof val === "string") {
+      return val.indexOf("YOUR_") === 0;
+    }
+    if (Array.isArray(val)) {
+      var i;
+      for (i = 0; i < val.length; i++) {
+        if (hasPlaceholder(val[i])) return true;
+      }
+      return false;
+    }
+    if (val && typeof val === "object") {
+      var keys = Object.keys(val);
+      var k;
+      for (k = 0; k < keys.length; k++) {
+        if (hasPlaceholder(val[keys[k]])) return true;
+      }
+    }
+    return false;
+  }
+
+  function upsertProxy(proxy) {
+    var proxies = Array.isArray(config.proxies) ? config.proxies : [];
+    var next = [];
+    var found = false;
+    var i;
+    for (i = 0; i < proxies.length; i++) {
+      if (proxies[i] && proxies[i].name === proxy.name) {
+        if (!found) next.push(proxy);
+        found = true;
+        continue;
+      }
+      next.push(proxies[i]);
+    }
+    if (!found) next.push(proxy);
+    config.proxies = next;
   }
 
   function addRealIpFilter(blacklistEntries, ruleEntries) {
@@ -175,7 +247,7 @@ function main(config) {
   }
 
   // =========================================================================
-  // 3. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦）
+  // 4. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦）
   // =========================================================================
   var dns = ensureObject(config, "dns");
   dns.enable = true;
@@ -242,37 +314,36 @@ function main(config) {
   );
 
   // =========================================================================
-  // 4. 私有节点 Provider 与策略组（🏫 学校 / 🛰️ 自建）
+  // 5. 私有节点注入与策略组（🏫 学校 / 🛰️ 自建）
   // =========================================================================
-  var proxyProviders = ensureObject(config, "proxy-providers");
-  proxyProviders.private = {
-    type: "file",
-    path: CONFIG.privateProxiesPath,
-    interval: 86400,
-    "health-check": {
-      enable: true,
-      url: "https://www.gstatic.com/generate_204",
-      interval: 300,
-    },
-  };
+  var schoolProxies = [];
+  if (PRIVATE_NODES.fudan && !hasPlaceholder(PRIVATE_NODES.fudan)) {
+    upsertProxy(PRIVATE_NODES.fudan);
+    schoolProxies.push(PRIVATE_NODES.fudan.name);
+  }
+  schoolProxies.push("DIRECT");
+
+  var selfHostedProxies = [];
+  if (Array.isArray(PRIVATE_NODES.selfHosted)) {
+    for (i = 0; i < PRIVATE_NODES.selfHosted.length; i++) {
+      var node = PRIVATE_NODES.selfHosted[i];
+      if (!node || hasPlaceholder(node)) continue;
+      upsertProxy(node);
+      selfHostedProxies.push(node.name);
+    }
+  }
+  selfHostedProxies.push("DIRECT");
 
   prependGroups([
     {
       name: CONFIG.schoolGroupName,
       type: "select",
-      proxies: ["DIRECT"],
-      use: ["private"],
-      filter: CONFIG.schoolProxyFilter,
-      "default-selected": "复旦大学",
-      "empty-fallback": "DIRECT",
+      proxies: schoolProxies,
     },
     {
       name: CONFIG.selfHostedGroupName,
       type: "select",
-      proxies: ["DIRECT"],
-      use: ["private"],
-      filter: CONFIG.selfHostedProxyFilter,
-      "empty-fallback": "DIRECT",
+      proxies: selfHostedProxies,
     },
   ]);
 
@@ -302,7 +373,7 @@ function main(config) {
   }
 
   // =========================================================================
-  // 5. 共用规则集与置顶分流规则（从上到下即最终匹配顺序）
+  // 6. 共用规则集与置顶分流规则（从上到下即最终匹配顺序）
   // =========================================================================
   upsertRuleProvider("onedrive-domain", "onedrive-domain.yaml");
   upsertRuleProvider("academic-direct", "academic-direct.yaml");
