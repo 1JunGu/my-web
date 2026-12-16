@@ -1,0 +1,66 @@
+# 学术期刊与科研数据直连（供 FlClash 与 Stash 共用）
+# 用途：在校内教育网环境下直连，避免代理出口触发机构二次验证。
+# 注意：规则集内不要写策略名（如 DIRECT），由引用方指定策略。
+payload:
+  # --- 综合与顶级期刊 ---
+  - DOMAIN-SUFFIX,nature.com
+  - DOMAIN-SUFFIX,science.org
+  - DOMAIN-SUFFIX,sciencemag.org
+  - DOMAIN-SUFFIX,aaas.org
+  - DOMAIN-SUFFIX,pnas.org
+  - DOMAIN-SUFFIX,cell.com
+  - DOMAIN-SUFFIX,thelancet.com
+  - DOMAIN-SUFFIX,nejm.org
+
+  # --- 主流学术出版商 ---
+  - DOMAIN-SUFFIX,sciencedirect.com
+  - DOMAIN-SUFFIX,elsevier.com
+  - DOMAIN-SUFFIX,springer.com
+  - DOMAIN-SUFFIX,springerlink.com
+  - DOMAIN-SUFFIX,wiley.com
+  - DOMAIN-SUFFIX,tandfonline.com
+  - DOMAIN-SUFFIX,oup.com
+  - DOMAIN-SUFFIX,cambridge.org
+  - DOMAIN-SUFFIX,sagepub.com
+  - DOMAIN-SUFFIX,acs.org
+  - DOMAIN-SUFFIX,rsc.org
+  - DOMAIN-SUFFIX,aps.org
+  - DOMAIN-SUFFIX,aip.org
+  - DOMAIN-SUFFIX,iop.org
+  - DOMAIN-SUFFIX,ieee.org
+  - DOMAIN-SUFFIX,acm.org
+  - DOMAIN-SUFFIX,mdpi.com
+  - DOMAIN-SUFFIX,frontiersin.org
+  - DOMAIN-SUFFIX,annualreviews.org
+  - DOMAIN-SUFFIX,worldscientific.com
+  - DOMAIN-SUFFIX,degruyter.com
+  - DOMAIN-SUFFIX,jstor.org
+
+  # --- 地学 / 气象 / 海洋 ---
+  - DOMAIN-SUFFIX,ecmwf.int
+  - DOMAIN-SUFFIX,agu.org
+  - DOMAIN-SUFFIX,ametsoc.org
+  - DOMAIN-SUFFIX,copernicus.org
+  - DOMAIN-SUFFIX,egu.eu
+  - DOMAIN-SUFFIX,ucar.edu
+  - DOMAIN-SUFFIX,noaa.gov
+
+  # --- 预印本、数据仓库与学术检索 ---
+  - DOMAIN-SUFFIX,arxiv.org
+  - DOMAIN-SUFFIX,biorxiv.org
+  - DOMAIN-SUFFIX,medrxiv.org
+  - DOMAIN-SUFFIX,zenodo.org
+  - DOMAIN-SUFFIX,researchgate.net
+  - DOMAIN-SUFFIX,orcid.org
+  - DOMAIN-SUFFIX,webofscience.com
+  - DOMAIN-SUFFIX,clarivate.com
+  - DOMAIN-SUFFIX,scopus.com
+  - DOMAIN-SUFFIX,crossref.org
+  - DOMAIN-SUFFIX,doi.org
+  - DOMAIN-SUFFIX,cnki.net
+  - DOMAIN-SUFFIX,wanfangdata.com.cn
+  - DOMAIN-SUFFIX,cqvip.com
+
+  # --- 常用直连补充 ---
+  - DOMAIN-SUFFIX,aliyuncs.com
+  - DOMAIN,cn.bing.com

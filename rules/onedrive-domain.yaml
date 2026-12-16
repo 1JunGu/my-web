@@ -1,0 +1,14 @@
+# OneDrive / SharePoint 同步直连域名（供 FlClash 与 Stash 共用）
+# 用途：同步流量不走微软策略组，节省代理流量。
+# 注意：规则集内不要写策略名（如 DIRECT），由引用方指定策略。
+payload:
+  - DOMAIN-SUFFIX,onedrive.com
+  - DOMAIN-SUFFIX,onedrive.live.com
+  - DOMAIN-SUFFIX,1drv.com
+  - DOMAIN-SUFFIX,1drv.ms
+  - DOMAIN-SUFFIX,storage.live.com
+  - DOMAIN-SUFFIX,livefilestore.com
+  - DOMAIN-SUFFIX,storage.msn.com
+  - DOMAIN-SUFFIX,onedrive.akadns.net
+  - DOMAIN-SUFFIX,sharepointonline.com
+  - DOMAIN-SUFFIX,sharepoint.com

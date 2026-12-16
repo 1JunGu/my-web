@@ -1,0 +1,19 @@
+name: 学术期刊直连
+desc: |-
+  学术期刊、出版商与科研数据网站直连（复用仓库共用规则集）。
+  在校内教育网环境下开启，避免触发机构二次验证；在校外可一键单独关闭。
+category: 直连
+version: "2.0.0"
+date: "2026-12-16"
+
+rule-providers:
+  academic-direct:
+    type: http
+    behavior: classical
+    format: yaml
+    interval: 86400
+    url: "https://raw.githubusercontent.com/1JunGu/my-web/main/rules/academic-direct.yaml"
+    path: ./ruleset/academic-direct.yaml
+
+rules:
+  - RULE-SET,academic-direct,DIRECT

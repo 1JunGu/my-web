@@ -1,10 +1,11 @@
 name: 私有节点（本地模板）
 desc: |-
-  复制成 Stash 的本地覆写后再填写。填好的文件留在手机上。
-  不要订阅这份仍是占位符的示例，也不要把它提交到 Git。
+  Oracle Always Free 自建节点（Osaka VLESS-REALITY）的 iOS 本地覆写模板。
+  请复制内容到 Stash 新建「本地覆写」后再填写真实参数，切勿订阅占位符模板或提交真实密钥到 Git。
+  如需在某个订阅策略组里选用该节点，可在 Stash 中长按策略组或在本本地覆写中补充对应域名规则到「🛰️ 自建」。
 category: 私有
-version: "1.0.0"
-date: "2026-12-15"
+version: "2.0.0"
+date: "2026-12-16"
 
 proxies:
   - name: Osaka-VLESS-REALITY
