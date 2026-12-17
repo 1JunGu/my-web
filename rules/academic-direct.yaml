@@ -44,6 +44,7 @@ payload:
   - DOMAIN-SUFFIX,egu.eu
   - DOMAIN-SUFFIX,ucar.edu
   - DOMAIN-SUFFIX,noaa.gov
+  - DOMAIN-SUFFIX,jstage.jst.go.jp
 
   # --- 预印本、数据仓库与学术检索 ---
   - DOMAIN-SUFFIX,arxiv.org
