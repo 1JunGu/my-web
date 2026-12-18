@@ -65,3 +65,4 @@ payload:
   # --- 常用直连补充 ---
   - DOMAIN-SUFFIX,aliyuncs.com
   - DOMAIN,cn.bing.com
+  - DOMAIN-SUFFIX,yuanjiacan.com
