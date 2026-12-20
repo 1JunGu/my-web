@@ -48,7 +48,7 @@
    - `🛰️ 自建`：包含 `PRIVATE_NODES.selfHosted` 中已填写的自建节点（支持追加多个）与 `DIRECT`，并自动将 `🛰️ 自建` 注入机场订阅里的普通 `select` 策略组（跳过带 `filter` / `include-all` 的自动过滤组与纯直连/拦截组），方便在任意应用场景下切到固定自建 IP。
 5. **已内置的桌面端网络优化**：
    - **懒猫微服纯直连打洞**：将局域网网段、`6.6.6.6/32`、`2000::6666/128`、`fc03:1136:3800::/40` 排除出 TUN 与 Sniffer，`+.heiyu.space` 走懒猫 DNS `udp://[fc03:1136:3800::1]:53`，直连打洞无需走本地代理端口或 Cloudflare Tunnel。
-   - **桌面 Tailscale 共存**：自动将 `100.64.0.0/10`、`fd7a:115c:a1e0::/48`、`+.ts.net` 排除出 TUN / fake-ip，与官方 Tailscale 客户端互不干扰。
+   - **桌面 Tailscale 共存**：`+.ts.net` 走 Tailscale MagicDNS `100.100.100.100`（公网 DNS 无法解析 `*.ts.net`），同时将 `100.64.0.0/10`、`fd7a:115c:a1e0::/48`、`+.ts.net` 排除出 TUN / fake-ip，与官方 Tailscale 客户端互不干扰。
    - **HPC SSH 防断连**：`eshell111.hpccube.com:65082` 及配置区内的 HPC IP 均写入 `tun.route-exclude-address`，重启 FlClash 内核不断开 SSH。
    - **校园网精准 DNS**：学校主域名跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通校内站点）；仅纯校内计算平台域名单独指定校内 DNS + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
    - **OneDrive & 学术直连**：匹配 Windows 与 macOS 的 OneDrive 进程名并引用共用规则集（学术/OneDrive 域名在仓库修改后，本地脚本无需重填占位符也会自动拉取最新规则集）。
@@ -56,7 +56,7 @@
 > [!WARNING]
 > **内网/私有 DNS 分流与 FlClash 客户端设置提醒**
 >
-> 对于公网 DNS 无记录、仅内网 DNS 可解析到私网 IP（如 `10.0.0.0/8`）的域名，脚本通过以下机制同时保障**系统代理**与 **TUN 模式**连通：
+> 对于公网 DNS 无记录、仅内网 DNS 可解析到私网 IP（如 `10.0.0.0/8`、Tailscale MagicDNS 的 `*.ts.net`）的域名，脚本通过以下机制同时保障**系统代理**与 **TUN 模式**连通：
 > - **`nameserver-policy` 置顶与 `#DIRECT`**：Mihomo 对 `nameserver-policy` 按自上而下先命中优先（`OrderedMap`）执行，脚本会将精准内网域名置顶于宽泛父域与订阅原有策略（如 `geosite:cn`）之前，并为内网 DNS 追加 `#DIRECT`，避免开启 `respect-rules` 时查询误走代理。
 > - **`fake-ip-filter` + TUN 路由排除**：TUN 模式下命中 `fake-ip-filter` 的域名会跳过 `198.18.0.0/16` Fake-IP，直接向内网 DNS 解析出真实私网 IP，并借助 `tun.route-exclude-address` 走物理网卡直连。
 >

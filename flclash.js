@@ -277,6 +277,8 @@ function main(config) {
 
   nextPolicy["+.fudan.edu.cn"] = ["system"];
   nextPolicy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
+  // Tailscale MagicDNS：公网 DNS 查不到 *.ts.net，必须交给 100.100.100.100
+  nextPolicy["+.ts.net"] = ["100.100.100.100"];
 
   // 保留订阅原有 nameserver-policy，但排在自定义精准策略之后，避免被 geosite:cn 等宽泛规则截胡
   var existingPolicyKeys = Object.keys(existingPolicy);
