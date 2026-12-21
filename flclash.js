@@ -211,7 +211,7 @@ function main(config) {
       type: "http",
       behavior: "classical",
       format: "yaml",
-      interval: 86400,
+      interval: 3600,
       url: CONFIG.rulesBaseUrl + "/" + filename,
       path: "./ruleset/" + filename,
     };

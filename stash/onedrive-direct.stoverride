@@ -12,7 +12,7 @@ rule-providers:
     type: http
     behavior: classical
     format: yaml
-    interval: 86400
+    interval: 3600
     url: "https://raw.githubusercontent.com/1JunGu/my-web/main/rules/onedrive-domain.yaml"
     path: ./ruleset/onedrive-domain.yaml
 

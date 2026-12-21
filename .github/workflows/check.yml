@@ -60,6 +60,7 @@ jobs:
               rel = url.delete_prefix(raw_prefix)
               raise "#{path}: rule-provider target #{rel} does not exist" unless File.file?(rel)
               raise "#{path}: rule-provider #{rp_name} should not force proxy: DIRECT" if rp["proxy"] == "DIRECT"
+              raise "#{path}: rule-provider #{rp_name} interval mismatch" unless rp["interval"] == 3600
             end
           end
 
@@ -236,6 +237,7 @@ jobs:
               `https://raw.githubusercontent.com/1JunGu/my-web/main/${file}`
             );
             assert.equal(cfg["rule-providers"][rpName].proxy, undefined);
+            assert.equal(cfg["rule-providers"][rpName].interval, 3600);
           }
 
           assert.equal(cfg.rules.at(-1), "MATCH,节点选择");
