@@ -162,6 +162,40 @@ jobs:
           assert.ok(cfg.dns["fake-ip-filter"].includes("cfff.fudan.edu.cn"));
           assert.ok(cfg.dns["fake-ip-filter"].includes("eshell111.hpccube.com"));
 
+          const grokDirectSuffixes = [
+            "taobao.com",
+            "tmall.com",
+            "alicdn.com",
+            "mmstat.com",
+            "jd.com",
+            "360buyimg.com",
+            "360buy.com",
+            "cip.cc",
+          ];
+          const grokDirectExact = ["myip.ipip.net"];
+          const grokDirectDns = ["system", "udp://223.5.5.5:53#DIRECT"];
+          for (const d of grokDirectSuffixes) {
+            const key = `+.${d}`;
+            assert.ok(cfg.dns["fake-ip-filter"].includes(key), `missing fake-ip-filter ${key}`);
+            assert.deepEqual(copy(cfg.dns["nameserver-policy"][key]), grokDirectDns);
+            assert.ok(
+              policyKeys.indexOf(key) < policyKeys.indexOf("geosite:cn"),
+              `${key} must precede geosite:cn`
+            );
+          }
+          for (const d of grokDirectExact) {
+            assert.ok(cfg.dns["fake-ip-filter"].includes(d), `missing fake-ip-filter ${d}`);
+            assert.deepEqual(copy(cfg.dns["nameserver-policy"][d]), grokDirectDns);
+            assert.ok(
+              policyKeys.indexOf(d) < policyKeys.indexOf("geosite:cn"),
+              `${d} must precede geosite:cn`
+            );
+          }
+          assert.equal(cfg.dns["fake-ip-filter"].includes("+.cursorvm.com"), false);
+          assert.equal(cfg.dns["fake-ip-filter"].includes("+.cursor.sh"), false);
+          assert.equal(cfg.sniffer["skip-domain"].includes("+.taobao.com"), false);
+          assert.equal(cfg.sniffer["skip-domain"].includes("myip.ipip.net"), false);
+
           for (const cidr of [
             "6.6.6.6/32",
             "fc03:1136:3800::/40",
@@ -178,6 +212,15 @@ jobs:
           assert.deepEqual(copy(cfg.proxies.map((p) => p.name)), ["GLaDOS-JP-1"]);
           assert.deepEqual(copy(findGroup(cfg, "🏫 学校").proxies), ["DIRECT"]);
           assert.deepEqual(copy(findGroup(cfg, "🛰️ 自建").proxies), ["DIRECT"]);
+          assert.equal(findGroup(cfg, "🤖 Grok Bot").type, "select");
+          assert.deepEqual(copy(findGroup(cfg, "🤖 Grok Bot").proxies), [
+            "GLaDOS-JP-1",
+            "🛰️ 自建",
+          ]);
+          assert.equal(findGroup(cfg, "🤖 Grok Bot").use, undefined);
+          assert.equal(findGroup(cfg, "🤖 Grok Bot").proxies.includes("自动选择"), false);
+          assert.equal(findGroup(cfg, "🤖 Grok Bot").proxies.includes("复旦大学"), false);
+          assert.equal(findGroup(cfg, "🤖 Grok Bot").proxies.includes("DIRECT"), false);
           assert.equal(findGroup(cfg, "懒猫微服策略"), undefined);
           assert.equal(findGroup(cfg, "🔗 链式-入口选择"), undefined);
           assert.equal(findGroup(cfg, "🚀 启用-住宅IP模式"), undefined);
@@ -188,6 +231,7 @@ jobs:
           assert.equal(Object.hasOwn(findGroup(cfg, "过滤组"), "proxies"), false);
           assert.equal(findGroup(cfg, "广告拦截").proxies.includes("🛰️ 自建"), false);
           assert.equal(findGroup(cfg, "节点选择").proxies.includes("复旦大学"), false);
+          assert.equal(findGroup(cfg, "节点选择").proxies.includes("🤖 Grok Bot"), false);
 
           // 2. Running script after user replaces all YOUR_... placeholders locally
           const filledScript = script
@@ -210,6 +254,15 @@ jobs:
             "Osaka-VLESS-REALITY",
             "DIRECT",
           ]);
+          assert.deepEqual(copy(findGroup(filled, "🤖 Grok Bot").proxies), [
+            "🛰️ 自建",
+            "GLaDOS-JP-1",
+          ]);
+          assert.equal(findGroup(filled, "🤖 Grok Bot").proxies.includes("复旦大学"), false);
+          assert.equal(
+            findGroup(filled, "🤖 Grok Bot").proxies.includes("Osaka-VLESS-REALITY"),
+            false
+          );
           assert.equal(findGroup(filled, "节点选择").proxies.includes("复旦大学"), false);
           assert.ok(findGroup(filled, "节点选择").proxies.includes("🛰️ 自建"));
 
@@ -218,7 +271,27 @@ jobs:
           assert.equal(filledTwice.proxies.filter((p) => p.name === "复旦大学").length, 1);
           assert.equal(filledTwice.proxies.filter((p) => p.name === "Osaka-VLESS-REALITY").length, 1);
           assert.equal(
+            filledTwice["proxy-groups"].filter((g) => g.name === "🤖 Grok Bot").length,
+            1
+          );
+          assert.deepEqual(
+            copy(findGroup(filledTwice, "🤖 Grok Bot").proxies),
+            copy(findGroup(filled, "🤖 Grok Bot").proxies)
+          );
+          assert.equal(
             filledTwice.rules.filter((r) => r === "DOMAIN-SUFFIX,caixin.com,🏫 学校").length,
+            1
+          );
+          assert.equal(
+            filledTwice.rules.filter((r) => r === "DOMAIN-SUFFIX,taobao.com,DIRECT").length,
+            1
+          );
+          assert.equal(
+            filledTwice.rules.filter((r) => r === "DOMAIN,myip.ipip.net,DIRECT").length,
+            1
+          );
+          assert.equal(
+            filledTwice.rules.filter((r) => r === "DOMAIN-SUFFIX,cursorvm.com,🤖 Grok Bot").length,
             1
           );
           assert.equal(
@@ -250,8 +323,56 @@ jobs:
           assert.ok(cfg.rules.includes("PROCESS-NAME,OneDrive,DIRECT"));
           assert.ok(cfg.rules.includes("RULE-SET,onedrive-domain,DIRECT"));
           assert.ok(cfg.rules.includes("RULE-SET,academic-direct,DIRECT"));
+          for (const d of grokDirectSuffixes) {
+            assert.ok(cfg.rules.includes(`DOMAIN-SUFFIX,${d},DIRECT`), `missing rule for ${d}`);
+          }
+          for (const d of grokDirectExact) {
+            assert.ok(cfg.rules.includes(`DOMAIN,${d},DIRECT`), `missing rule for ${d}`);
+          }
+          for (const d of [
+            "cursorvm.com",
+            "cursor.sh",
+            "spacexsi.com",
+            "grokbot.com",
+            "grok.com",
+            "x.ai",
+          ]) {
+            assert.ok(
+              cfg.rules.includes(`DOMAIN-SUFFIX,${d},🤖 Grok Bot`),
+              `missing Grok Bot rule for ${d}`
+            );
+          }
+          for (const d of [
+            "agent-stores.s3.us-east-1.amazonaws.com",
+            "agent-stores.s3.amazonaws.com",
+            "anysphere-binaries.s3.us-east-1.amazonaws.com",
+          ]) {
+            assert.ok(
+              cfg.rules.includes(`DOMAIN,${d},🤖 Grok Bot`),
+              `missing Grok Bot exact rule for ${d}`
+            );
+          }
 
-          // Edge cases: rule mode, whitelist mode, empty config
+          // Edge cases: dummy info proxy filtering, proxy-providers fallback, rule mode, whitelist mode, empty config
+          const withDummies = runSource(script, {
+            proxies: [
+              { name: "剩余流量：100 GB", type: "ss", server: "127.0.0.1" },
+              { name: "套餐到期：2027-01-01", type: "ss" },
+              { name: "GLaDOS-SG-1", type: "ss" },
+            ],
+          });
+          assert.deepEqual(copy(findGroup(withDummies, "🤖 Grok Bot").proxies), [
+            "GLaDOS-SG-1",
+            "🛰️ 自建",
+          ]);
+
+          const withProviders = runSource(script, {
+            proxies: [],
+            "proxy-providers": { airport: { type: "http" } },
+          });
+          assert.deepEqual(copy(findGroup(withProviders, "🤖 Grok Bot").proxies), ["🛰️ 自建"]);
+          assert.deepEqual(copy(findGroup(withProviders, "🤖 Grok Bot").use), ["airport"]);
+
           const ruled = runSource(script, {
             dns: { "fake-ip-filter-mode": "rule", "fake-ip-filter": ["DOMAIN,keep.example,real-ip"] },
           });
@@ -259,6 +380,18 @@ jobs:
           assert.ok(ruled.dns["fake-ip-filter"].includes("DOMAIN-SUFFIX,ts.net,real-ip"));
           assert.ok(ruled.dns["fake-ip-filter"].includes("DOMAIN-SUFFIX,cfff.fudan.edu.cn,real-ip"));
           assert.ok(ruled.dns["fake-ip-filter"].includes("DOMAIN,eshell111.hpccube.com,real-ip"));
+          for (const d of grokDirectSuffixes) {
+            assert.ok(
+              ruled.dns["fake-ip-filter"].includes(`DOMAIN-SUFFIX,${d},real-ip`),
+              `missing rule-mode fake-ip-filter for ${d}`
+            );
+          }
+          for (const d of grokDirectExact) {
+            assert.ok(
+              ruled.dns["fake-ip-filter"].includes(`DOMAIN,${d},real-ip`),
+              `missing rule-mode fake-ip-filter for ${d}`
+            );
+          }
 
           const whitelisted = runSource(script, {
             dns: { "fake-ip-filter-mode": "whitelist", "fake-ip-filter": ["+.keep.example"] },
