@@ -46,7 +46,6 @@
 4. **策略组说明**：
    - `🏫 学校`：包含学校代理节点（若已填写）与 `DIRECT`，用于 `caixin.com` 等需校内出口的域名，绝不泄露进普通策略组。
    - `🛰️ 自建`：包含 `PRIVATE_NODES.selfHosted` 中已填写的自建节点（支持追加多个）与 `DIRECT`，并自动将 `🛰️ 自建` 注入机场订阅里的普通 `select` 策略组（跳过带 `filter` / `include-all` 的自动过滤组与纯直连/拦截组），方便在任意应用场景下切到固定自建 IP。
-   - `🤖 Grok Bot`：专门用于 Grok Bot 桌面端云端控制面与隧道域名（`cursorvm.com` / `cursor.sh` / `spacexsi.com` / `grokbot.com` / `grok.com` / `x.ai` 等）的独立手动 `select` 策略组，不注入普通策略组也不按进程名分流；已配置自建节点时默认首选 `🛰️ 自建`，否则列出订阅里的真实单节点（自动过滤流量/到期提示伪节点，排除 `复旦大学`、`DIRECT` 与自动测速组），也支持在 `CONFIG.grokBotPreferredProxies` 中指定优先固定的节点名。
 5. **已内置的桌面端网络优化**：
    - **懒猫微服纯直连打洞**：将局域网网段、`6.6.6.6/32`、`2000::6666/128`、`fc03:1136:3800::/40` 排除出 TUN 与 Sniffer，`+.heiyu.space` 走懒猫 DNS `udp://[fc03:1136:3800::1]:53`，直连打洞无需走本地代理端口或 Cloudflare Tunnel。
    - **桌面 Tailscale 共存**：自动将 `100.64.0.0/10`、`fd7a:115c:a1e0::/48`、`+.ts.net` 排除出 TUN / fake-ip，与官方 Tailscale 客户端互不干扰。
@@ -54,9 +53,9 @@
    - **校园网精准 DNS**：学校主域名跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通校内站点）；仅纯校内计算平台域名单独指定校内 DNS + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
    - **OneDrive & 学术直连**：匹配 Windows 与 macOS 的 OneDrive 进程名并引用共用规则集（学术/OneDrive 域名在仓库修改后，本地脚本无需重填占位符也会自动拉取最新规则集）。
    - **Grok Bot 本机转发兼容（保留 TUN 模式）**：
-     - 将经本机转发的国内电商（`taobao.com`、`tmall.com`、`alicdn.com`、`mmstat.com`、`jd.com`、`360buyimg.com`、`360buy.com`）与 IP 探测站（`cip.cc`、`myip.ipip.net`）同步写入 `fake-ip-filter`、`nameserver-policy`（`system` / `udp://223.5.5.5:53#DIRECT`）与置顶 `DIRECT` 规则，保留 TUN 模式的同时返回真实公网 IP（避免被 Grok Bot 桌面端以 `refused_private` / `not_allowlisted` 拦截 `198.18.x.x`），并确保流量统一走本地网络直连出口；同时保留这些公网域名的 Sniffer 嗅探，保证共享 CDN IP 上仍能稳定按域名命中 `DIRECT`。
-     - 将 Grok Bot 云端控制面与隧道域名单独分流至手动 `🤖 Grok Bot` 策略组（不写入 `fake-ip-filter`，保留远端解析），既避免误直连导致连不上云端，也避免自动切节点导致转发隧道频繁离线。
-     - **工作站核对清单**：确认 FlClash 客户端 DNS 覆写未覆盖 `fake-ip-filter` / `nameserver-policy`，在 `🤖 Grok Bot` 中手动固定一个稳定节点并保持电脑不休眠；配置生效后在 WORKSTATION 重开「通过这台电脑转发流量」，再复测 `cip.cc` 和 `myip.ipip.net` 并确认连接计数开始增长。
+     - 独立分区维护经本机转发的国内电商（`taobao.com`、`tmall.com`、`alicdn.com`、`mmstat.com`、`jd.com`、`360buyimg.com`、`360buy.com`）与 IP 探测站（`cip.cc`、`myip.ipip.net`），与学术/OneDrive 规则区分开：同步写入 `fake-ip-filter`、`nameserver-policy`（`system` / `udp://223.5.5.5:53#DIRECT`）与置顶 `DIRECT` 规则，保留 TUN 模式的同时返回真实公网 IP（避免被 Grok Bot 桌面端以 `refused_private` / `not_allowlisted` 拦截 `198.18.x.x`），并确保流量统一走本地网络直连出口；同时保留这些公网域名的 Sniffer 嗅探，保证共享 CDN IP 上仍能稳定按域名命中 `DIRECT`。
+     - 不新建额外的 Grok Bot 策略组；Grok Bot 云端控制面流量继续沿用订阅原有的 SpaceXSI 策略组（若为普通 `select` 组会自动注入 `🛰️ 自建`）。
+     - **工作站核对清单**：确认 FlClash 客户端 DNS 覆写未覆盖 `fake-ip-filter` / `nameserver-policy`，在订阅原有的 SpaceXSI 策略组中固定一个稳定代理节点（避免直连与自动切换）并保持电脑不休眠；配置生效后在 WORKSTATION 重开「通过这台电脑转发流量」，再复测 `cip.cc` 和 `myip.ipip.net` 并确认连接计数开始增长。
 
 > [!WARNING]
 > **内网/私有 DNS 分流与 FlClash 客户端设置提醒**
@@ -94,5 +93,5 @@
 ## 日常维护
 
 - **增删学术 / OneDrive 域名**：直接编辑 [`rules/academic-direct.yaml`](rules/academic-direct.yaml) 或 [`rules/onedrive-domain.yaml`](rules/onedrive-domain.yaml) 并推送，FlClash（即使本地化改过占位符）与 Stash 都会自动拉取最新规则集。
-- **增删 HPC IP / 自建节点 / Grok Bot 转发直连域名与优先固定节点**：直接在 FlClash 本地脚本里修改 `PRIVATE_NODES` 或 `CONFIG`（如 `grokBotDirectDomainSuffixes`、`grokBotDirectExactDomains`、`grokBotPreferredProxies`）并通过 FlClash WebDAV 同步，需要归档公开变更时再同步更新仓库里的 [`flclash.js`](flclash.js)。
+- **增删 HPC IP / 自建节点 / Grok Bot 转发直连域名**：直接在 FlClash 本地脚本里修改 `PRIVATE_NODES` 或 `CONFIG`（如 `grokBotDirectDomainSuffixes`、`grokBotDirectExactDomains`）并通过 FlClash WebDAV 同步，需要归档公开变更时再同步更新仓库里的 [`flclash.js`](flclash.js)。
 - 每次提交由 GitHub Actions 自动校验 JS 语法与核心合并逻辑、YAML 格式，以及确保 `flclash.js` 中所有敏感字段均为 `YOUR_...` 占位符。
