@@ -110,6 +110,45 @@ function main(config) {
       "OneDrive",
       "OneDrive File Provider",
     ],
+
+    // Grok Bot 桌面端（独立「🤖 Grok Bot」策略组 + TUN 模式下本机转发直连白名单）
+    // - 代理域名走独立手动策略组，固定单个稳定节点，避免自动测速切节点导致转发隧道频繁离线
+    // - 留空 grokBotPreferredProxies 时：若已配置自建节点则默认首选「🛰️ 自建」，否则在 FlClash 面板手动固定一个稳定节点
+    // - 直连域名在保留 TUN 时同步写入 fake-ip-filter（返回真实公网 IP，避免 refused_private / not_allowlisted）、
+    //   nameserver-policy（走本地/国内直连 DNS）与置顶 DIRECT 规则（确保出口留在本地网络）
+    grokBotGroupName: "🤖 Grok Bot",
+    grokBotPreferredProxies: [],
+    grokBotDirectDns: ["system", "udp://223.5.5.5:53#DIRECT"],
+    grokBotProxyDomainSuffixes: [
+      "cursorvm.com",
+      "cursor.sh",
+      "cursor-cdn.com",
+      "cursorapi.com",
+      "cursor.com",
+      "spacexsi.com",
+      "grokbot.com",
+      "grok.com",
+      "grokusercontent.com",
+      "x.ai",
+    ],
+    grokBotProxyExactDomains: [
+      "agent-stores.s3.us-east-1.amazonaws.com",
+      "agent-stores.s3.amazonaws.com",
+      "anysphere-binaries.s3.us-east-1.amazonaws.com",
+    ],
+    grokBotDirectDomainSuffixes: [
+      "taobao.com",
+      "tmall.com",
+      "alicdn.com",
+      "mmstat.com",
+      "jd.com",
+      "360buyimg.com",
+      "360buy.com",
+      "cip.cc",
+    ],
+    grokBotDirectExactDomains: [
+      "myip.ipip.net",
+    ],
   };
 
   // =========================================================================
@@ -246,8 +285,22 @@ function main(config) {
     return true;
   }
 
+  function isInfoDummyProxy(proxy) {
+    if (!proxy || !proxy.name) return true;
+    if (
+      proxy.server === "127.0.0.1" ||
+      proxy.server === "0.0.0.0" ||
+      proxy.server === "::1"
+    ) {
+      return true;
+    }
+    return /剩余|流量|到期|过期|重置|官网|套餐|群组|频道|通知|更新|维护|客服|expire|traffic|reset/i.test(
+      proxy.name
+    );
+  }
+
   // =========================================================================
-  // 4. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦）
+  // 4. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦 / Grok Bot）
   // =========================================================================
   var dns = ensureObject(config, "dns");
   dns.enable = true;
@@ -277,6 +330,22 @@ function main(config) {
 
   nextPolicy["+.fudan.edu.cn"] = ["system"];
   nextPolicy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
+
+  // Grok Bot 经本机转发的国内电商与 IP 探测域名：
+  // 保留 TUN + Fake-IP 模式的同时，对这些域名返回真实公网 IP（避免触发 refused_private / not_allowlisted），
+  // 并置顶使用本地/国内直连 DNS 解析，不加入 sniffer.skip-domain 以便 TUN 入站按域名稳定命中 DIRECT。
+  for (i = 0; i < CONFIG.grokBotDirectDomainSuffixes.length; i++) {
+    var grokDirectSuffix = CONFIG.grokBotDirectDomainSuffixes[i];
+    nextPolicy["+." + grokDirectSuffix] = CONFIG.grokBotDirectDns.slice();
+    realIpBlacklist.push("+." + grokDirectSuffix);
+    realIpRules.push("DOMAIN-SUFFIX," + grokDirectSuffix + ",real-ip");
+  }
+  for (i = 0; i < CONFIG.grokBotDirectExactDomains.length; i++) {
+    var grokDirectExact = CONFIG.grokBotDirectExactDomains[i];
+    nextPolicy[grokDirectExact] = CONFIG.grokBotDirectDns.slice();
+    realIpBlacklist.push(grokDirectExact);
+    realIpRules.push("DOMAIN," + grokDirectExact + ",real-ip");
+  }
 
   // 保留订阅原有 nameserver-policy，但排在自定义精准策略之后，避免被 geosite:cn 等宽泛规则截胡
   var existingPolicyKeys = Object.keys(existingPolicy);
@@ -327,8 +396,12 @@ function main(config) {
   );
 
   // =========================================================================
-  // 5. 私有节点注入与策略组（🏫 学校 / 🛰️ 自建）
+  // 5. 私有节点注入与策略组（🏫 学校 / 🛰️ 自建 / 🤖 Grok Bot）
   // =========================================================================
+  var fudanProxyName =
+    PRIVATE_NODES.fudan && PRIVATE_NODES.fudan.name
+      ? PRIVATE_NODES.fudan.name
+      : "";
   var schoolProxies = [];
   if (PRIVATE_NODES.fudan && !hasPlaceholder(PRIVATE_NODES.fudan)) {
     upsertProxy(PRIVATE_NODES.fudan);
@@ -336,6 +409,7 @@ function main(config) {
   }
   schoolProxies.push("DIRECT");
 
+  var selfHostedNodeNames = {};
   var selfHostedProxies = [];
   if (Array.isArray(PRIVATE_NODES.selfHosted)) {
     for (i = 0; i < PRIVATE_NODES.selfHosted.length; i++) {
@@ -343,9 +417,75 @@ function main(config) {
       if (!node || hasPlaceholder(node)) continue;
       upsertProxy(node);
       selfHostedProxies.push(node.name);
+      selfHostedNodeNames[node.name] = true;
     }
   }
   selfHostedProxies.push("DIRECT");
+  var hasSelfHosted = selfHostedProxies.length > 1;
+
+  // 收集订阅里的真实单节点（排除复旦节点、自建节点与流量/到期提示伪节点），
+  // 供「🤖 Grok Bot」手动固定单个稳定节点，避免自动测速组切节点导致转发隧道频繁离线。
+  var allProxies = Array.isArray(config.proxies) ? config.proxies : [];
+  var allSubProxies = [];
+  var filteredSubProxies = [];
+  var subProxySet = {};
+  for (i = 0; i < allProxies.length; i++) {
+    var p = allProxies[i];
+    if (!p || !p.name) continue;
+    if (p.name === fudanProxyName || selfHostedNodeNames[p.name]) continue;
+    if (subProxySet[p.name]) continue;
+    subProxySet[p.name] = true;
+    allSubProxies.push(p.name);
+    if (!isInfoDummyProxy(p)) {
+      filteredSubProxies.push(p.name);
+    }
+  }
+  var candidateSubProxies =
+    filteredSubProxies.length > 0 ? filteredSubProxies : allSubProxies;
+
+  var grokBotProxies = [];
+  var grokBotPreferred = Array.isArray(CONFIG.grokBotPreferredProxies)
+    ? CONFIG.grokBotPreferredProxies
+    : [];
+  for (i = 0; i < grokBotPreferred.length; i++) {
+    var pref = grokBotPreferred[i];
+    if (
+      (pref === CONFIG.selfHostedGroupName && hasSelfHosted) ||
+      subProxySet[pref] ||
+      selfHostedNodeNames[pref]
+    ) {
+      grokBotProxies.push(pref);
+    }
+  }
+  if (hasSelfHosted) {
+    grokBotProxies = appendUnique(
+      grokBotProxies,
+      [CONFIG.selfHostedGroupName].concat(candidateSubProxies)
+    );
+  } else {
+    grokBotProxies = appendUnique(
+      grokBotProxies,
+      candidateSubProxies.concat([CONFIG.selfHostedGroupName])
+    );
+  }
+
+  var grokBotGroup = {
+    name: CONFIG.grokBotGroupName,
+    type: "select",
+    proxies: grokBotProxies,
+  };
+  var existingProviders = config["proxy-providers"];
+  if (
+    candidateSubProxies.length === 0 &&
+    existingProviders &&
+    typeof existingProviders === "object" &&
+    !Array.isArray(existingProviders)
+  ) {
+    var providerNames = Object.keys(existingProviders);
+    if (providerNames.length > 0) {
+      grokBotGroup.use = providerNames;
+    }
+  }
 
   prependGroups([
     {
@@ -358,6 +498,7 @@ function main(config) {
       type: "select",
       proxies: selfHostedProxies,
     },
+    grokBotGroup,
   ]);
 
   // 将「🛰️ 自建」注入订阅里所有普通 select 策略组：
@@ -367,7 +508,13 @@ function main(config) {
   for (i = 0; i < groups.length; i++) {
     var g = groups[i];
     if (!g || g.type !== "select") continue;
-    if (g.name === CONFIG.schoolGroupName || g.name === CONFIG.selfHostedGroupName) continue;
+    if (
+      g.name === CONFIG.schoolGroupName ||
+      g.name === CONFIG.selfHostedGroupName ||
+      g.name === CONFIG.grokBotGroupName
+    ) {
+      continue;
+    }
     if (
       g.filter ||
       g["exclude-filter"] ||
@@ -438,6 +585,36 @@ function main(config) {
 
   // (6) 学术期刊直连（域名规则集）
   customRules.push("RULE-SET,academic-direct,DIRECT");
+
+  // (7) Grok Bot 专属分流：
+  // 经本机转发的电商与 IP 探测站直连；Grok Bot 云端控制面与隧道域名独立走「🤖 Grok Bot」，
+  // 不按 PROCESS-NAME 分流，避免云端隧道与本机转发的目标站点流量互相干扰。
+  for (i = 0; i < CONFIG.grokBotDirectDomainSuffixes.length; i++) {
+    customRules.push(
+      "DOMAIN-SUFFIX," + CONFIG.grokBotDirectDomainSuffixes[i] + ",DIRECT"
+    );
+  }
+  for (i = 0; i < CONFIG.grokBotDirectExactDomains.length; i++) {
+    customRules.push(
+      "DOMAIN," + CONFIG.grokBotDirectExactDomains[i] + ",DIRECT"
+    );
+  }
+  for (i = 0; i < CONFIG.grokBotProxyDomainSuffixes.length; i++) {
+    customRules.push(
+      "DOMAIN-SUFFIX," +
+        CONFIG.grokBotProxyDomainSuffixes[i] +
+        "," +
+        CONFIG.grokBotGroupName
+    );
+  }
+  for (i = 0; i < CONFIG.grokBotProxyExactDomains.length; i++) {
+    customRules.push(
+      "DOMAIN," +
+        CONFIG.grokBotProxyExactDomains[i] +
+        "," +
+        CONFIG.grokBotGroupName
+    );
+  }
 
   config.rules = prependUnique(config.rules, customRules);
 
