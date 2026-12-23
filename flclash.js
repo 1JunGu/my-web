@@ -125,6 +125,7 @@ function main(config) {
       "360buyimg.com",
       "360buy.com",
       "cip.cc",
+      "yuanjiacan.com",
     ],
     grokBotDirectExactDomains: [
       "myip.ipip.net",
