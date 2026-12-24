@@ -49,7 +49,7 @@
 5. **已内置的桌面端网络优化**：
    - **懒猫微服纯直连打洞**：将局域网网段、`6.6.6.6/32`、`2000::6666/128`、`fc03:1136:3800::/40` 排除出 TUN 与 Sniffer，`+.heiyu.space` 走懒猫 DNS `udp://[fc03:1136:3800::1]:53`，直连打洞无需走本地代理端口或 Cloudflare Tunnel。
    - **桌面 Tailscale 共存**：自动将 `100.64.0.0/10`、`fd7a:115c:a1e0::/48`、`+.ts.net` 排除出 TUN / fake-ip，与官方 Tailscale 客户端互不干扰。
-   - **HPC SSH 防断连**：`eshell111.hpccube.com:65082` 及配置区内的 HPC IP 均写入 `tun.route-exclude-address`，重启 FlClash 内核不断开 SSH。
+   - **HPC SSH 防断连**：`eshell111.hpccube.com:65082` 及配置区内的 HPC IP 均写入 `tun.route-exclude-address`，重启 FlClash 内核不断开 SSH。同时排除 eshell 解析网段 `221.11.21.0/24`，使其绕过 TUN 网卡（TUN MTU 9000 高于物理网卡 1500，传大文本会 broken pipe）。
    - **校园网精准 DNS**：学校主域名跟随 `system`（校内用校园 DHCP DNS、校外用运营商 DNS，避免校外打不开普通校内站点）；仅纯校内计算平台域名单独指定校内 DNS + `real-ip` + 直连，并开启 `direct-nameserver-follow-policy: true`。
    - **OneDrive & 学术直连**：匹配 Windows 与 macOS 的 OneDrive 进程名并引用共用规则集（学术/OneDrive 域名在仓库修改后，本地脚本无需重填占位符也会自动拉取最新规则集）。
    - **Grok Bot 本机转发兼容（保留 TUN 模式）**：
