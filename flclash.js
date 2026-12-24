@@ -76,6 +76,7 @@ function main(config) {
       "40.0.1.60/32",
       "60.245.128.10/32",
       "10.158.205.230/32",
+      "221.11.21.0/24", // eshell 解析网段：绕过 TUN（TUN MTU 9000 > 物理网卡 1500，大包 SSH 会 broken pipe）
     ],
 
     // 懒猫微服（桌面端纯直连打洞，不走代理端口）
@@ -109,6 +110,26 @@ function main(config) {
       "FileCoAuth.exe",
       "OneDrive",
       "OneDrive File Provider",
+    ],
+
+    // Grok Bot 桌面端本机转发直连白名单（保留 TUN 模式，不新建策略组）
+    // - 云端控制面流量继续沿用订阅原有的 SpaceXSI 策略组（若为普通 select 组会自动注入「🛰️ 自建」）
+    // - 经本机转发的国内电商与 IP 探测站同步写入 fake-ip-filter（返回真实公网 IP，避免 refused_private / not_allowlisted）、
+    //   nameserver-policy（走本地/国内直连 DNS）与置顶 DIRECT 规则（确保出口留在本地网络）
+    grokBotDirectDns: ["system", "udp://223.5.5.5:53#DIRECT"],
+    grokBotDirectDomainSuffixes: [
+      "taobao.com",
+      "tmall.com",
+      "alicdn.com",
+      "mmstat.com",
+      "jd.com",
+      "360buyimg.com",
+      "360buy.com",
+      "cip.cc",
+      "yuanjiacan.com",
+    ],
+    grokBotDirectExactDomains: [
+      "myip.ipip.net",
     ],
   };
 
@@ -211,7 +232,7 @@ function main(config) {
       type: "http",
       behavior: "classical",
       format: "yaml",
-      interval: 86400,
+      interval: 3600,
       url: CONFIG.rulesBaseUrl + "/" + filename,
       path: "./ruleset/" + filename,
     };
@@ -247,7 +268,7 @@ function main(config) {
   }
 
   // =========================================================================
-  // 4. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦）
+  // 4. DNS、Sniffer 与 TUN 旁路（懒猫打洞 / Tailscale / HPC / 复旦 / Grok Bot）
   // =========================================================================
   var dns = ensureObject(config, "dns");
   dns.enable = true;
@@ -279,6 +300,22 @@ function main(config) {
   nextPolicy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
   // Tailscale MagicDNS：公网 DNS 查不到 *.ts.net，必须交给 100.100.100.100
   nextPolicy["+.ts.net"] = ["100.100.100.100"];
+
+  // Grok Bot 经本机转发的国内电商与 IP 探测域名：
+  // 保留 TUN + Fake-IP 模式的同时，对这些域名返回真实公网 IP（避免触发 refused_private / not_allowlisted），
+  // 并置顶使用本地/国内直连 DNS 解析，不加入 sniffer.skip-domain 以便 TUN 入站按域名稳定命中 DIRECT。
+  for (i = 0; i < CONFIG.grokBotDirectDomainSuffixes.length; i++) {
+    var grokDirectSuffix = CONFIG.grokBotDirectDomainSuffixes[i];
+    nextPolicy["+." + grokDirectSuffix] = CONFIG.grokBotDirectDns.slice();
+    realIpBlacklist.push("+." + grokDirectSuffix);
+    realIpRules.push("DOMAIN-SUFFIX," + grokDirectSuffix + ",real-ip");
+  }
+  for (i = 0; i < CONFIG.grokBotDirectExactDomains.length; i++) {
+    var grokDirectExact = CONFIG.grokBotDirectExactDomains[i];
+    nextPolicy[grokDirectExact] = CONFIG.grokBotDirectDns.slice();
+    realIpBlacklist.push(grokDirectExact);
+    realIpRules.push("DOMAIN," + grokDirectExact + ",real-ip");
+  }
 
   // 保留订阅原有 nameserver-policy，但排在自定义精准策略之后，避免被 geosite:cn 等宽泛规则截胡
   var existingPolicyKeys = Object.keys(existingPolicy);
@@ -440,6 +477,20 @@ function main(config) {
 
   // (6) 学术期刊直连（域名规则集）
   customRules.push("RULE-SET,academic-direct,DIRECT");
+
+  // (7) Grok Bot 本机转发直连白名单（独立分区）：
+  // 经本机转发的电商与 IP 探测站强制走 DIRECT；
+  // Grok Bot 云端控制面流量继续由订阅原有的 SpaceXSI 策略组接管，不按 PROCESS-NAME 分流。
+  for (i = 0; i < CONFIG.grokBotDirectDomainSuffixes.length; i++) {
+    customRules.push(
+      "DOMAIN-SUFFIX," + CONFIG.grokBotDirectDomainSuffixes[i] + ",DIRECT"
+    );
+  }
+  for (i = 0; i < CONFIG.grokBotDirectExactDomains.length; i++) {
+    customRules.push(
+      "DOMAIN," + CONFIG.grokBotDirectExactDomains[i] + ",DIRECT"
+    );
+  }
 
   config.rules = prependUnique(config.rules, customRules);
 
