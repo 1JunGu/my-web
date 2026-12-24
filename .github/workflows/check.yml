@@ -144,6 +144,9 @@ jobs:
           assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.heiyu.space"]), [
             "udp://[fc03:1136:3800::1]:53",
           ]);
+          assert.deepEqual(copy(cfg.dns["nameserver-policy"]["+.ts.net"]), [
+            "100.100.100.100",
+          ]);
           const policyKeys = Object.keys(cfg.dns["nameserver-policy"]);
           assert.ok(
             policyKeys.indexOf("cfff.fudan.edu.cn") < policyKeys.indexOf("+.fudan.edu.cn"),
@@ -156,6 +159,10 @@ jobs:
           assert.ok(
             policyKeys.indexOf("+.fudan.edu.cn") < policyKeys.indexOf("geosite:cn"),
             "custom nameserver-policy entries must precede existing subscription entries"
+          );
+          assert.ok(
+            policyKeys.indexOf("+.ts.net") < policyKeys.indexOf("geosite:cn"),
+            "+.ts.net MagicDNS policy must precede existing subscription entries"
           );
           assert.ok(cfg.dns["fake-ip-filter"].includes("+.heiyu.space"));
           assert.ok(cfg.dns["fake-ip-filter"].includes("+.ts.net"));

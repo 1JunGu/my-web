@@ -298,6 +298,8 @@ function main(config) {
 
   nextPolicy["+.fudan.edu.cn"] = ["system"];
   nextPolicy["+.heiyu.space"] = CONFIG.lazycatDns.slice();
+  // Tailscale MagicDNS：公网 DNS 查不到 *.ts.net，必须交给 100.100.100.100
+  nextPolicy["+.ts.net"] = ["100.100.100.100"];
 
   // Grok Bot 经本机转发的国内电商与 IP 探测域名：
   // 保留 TUN + Fake-IP 模式的同时，对这些域名返回真实公网 IP（避免触发 refused_private / not_allowlisted），
