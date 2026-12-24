@@ -65,6 +65,9 @@ function main(config) {
     fudanCampusDns: ["udp://61.129.42.6:53#DIRECT"],
     fudanInternalDomains: ["cfff.fudan.edu.cn"],
 
+    // TUN MTU（必须 <= 物理网卡 MTU，通常 1500；若仍有问题可降到 1400）
+    tunMtu: 1400,
+
     // HPC SSH 防断连（写入 tun.route-exclude-address，内核重启不断开 SSH）
     hpcSshHosts: [
       { domain: "eshell111.hpccube.com", port: 65082 },
@@ -362,6 +365,9 @@ function main(config) {
     tun["route-exclude-address"],
     skipAddresses.concat(["224.0.0.0/4"])
   );
+  // 强制 TUN MTU 不超过物理网卡（1500），否则 TCP MSS 按 9000 协商，SSH 传大文本会 broken pipe；
+  // 与目标 IP 无关，eshell 换地址也不用再维护排除网段
+  tun.mtu = CONFIG.tunMtu;
 
   // =========================================================================
   // 5. 私有节点注入与策略组（🏫 学校 / 🛰️ 自建）
