@@ -66,7 +66,7 @@ function main(config) {
     fudanInternalDomains: ["cfff.fudan.edu.cn"],
 
     // TUN MTU（必须 <= 物理网卡 MTU，通常 1500；若仍有问题可降到 1400）
-    tunMtu: 1400,
+    tunMtu: 1500,
 
     // HPC SSH 防断连（写入 tun.route-exclude-address，内核重启不断开 SSH）
     hpcSshHosts: [
